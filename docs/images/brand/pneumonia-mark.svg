@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Pneumonia Finder</title>
+  <desc id="desc">Teal lungs and branching airways in a dark blue image analysis frame.</desc>
+  <rect x="3" y="3" width="122" height="122" rx="30" fill="#0F172A"/>
+  <path d="M22 43V30a8 8 0 0 1 8-8h13M85 22h13a8 8 0 0 1 8 8v13M106 85v13a8 8 0 0 1-8 8H85M43 106H30a8 8 0 0 1-8-8V85" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>
+  <path d="M55 43c-8-4-16 7-21 17-5 10-8 22-4 30 3 6 13 6 22 1 6-3 7-10 7-18V49c0-3-1-5-4-6Z" fill="#2DD4BF"/>
+  <path d="M73 43c8-4 16 7 21 17 5 10 8 22 4 30-3 6-13 6-22 1-6-3-7-10-7-18V49c0-3 1-5 4-6Z" fill="#14B8A6"/>
+  <path d="M64 30v28m0-7L47 68m17-17 17 17M47 68l-6 12m6-12-9 2m43-2 6 12m-6-12 9 2" stroke="#F0FDFA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="94" cy="35" r="7" fill="#38BDF8" stroke="#0F172A" stroke-width="3"/>
+</svg>

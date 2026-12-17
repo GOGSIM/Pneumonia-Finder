@@ -1,267 +1,240 @@
-# 🫁 Pneumonia Finder
+<a id="pneumonia-finder"></a>
+<div align="center">
 
-![Python](https://img.shields.io/badge/python-3.9+-blue.svg)
-![Deep Learning](https://img.shields.io/badge/AI-Deep%20Learning-green)
-![Status](https://img.shields.io/badge/status-in%20development-orange)
-![License](https://img.shields.io/badge/license-MIT-lightgrey)
+<img src="docs/images/brand/pneumonia-mark.svg" alt="Pneumonia Finder: lungs inside an image analysis frame" width="88" height="88">
 
-AI-based system for **automatic pneumonia detection from chest X-ray images** using deep learning.
+<h1>Pneumonia Finder</h1>
+<p><strong>From chest X-ray images to a deep learning Telegram prototype</strong></p>
+<p>Computer Vision · VGG16 · Transfer Learning · Image Classification</p>
 
-The goal of this project is to explore how **computer vision and neural networks** can assist in the early detection of pneumonia from medical images.
+<p>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python" height="28">
+  <img src="https://img.shields.io/badge/TensorFlow-FF6F00?style=for-the-badge&amp;logo=tensorflow&amp;logoColor=white" alt="TensorFlow" height="28">
+  <img src="https://img.shields.io/badge/Keras-D00000?style=for-the-badge&amp;logo=keras&amp;logoColor=white" alt="Keras" height="28">
+  <img src="https://img.shields.io/badge/NumPy-4D77CF?style=for-the-badge&amp;logo=numpy&amp;logoColor=white" alt="NumPy" height="28">
+</p>
+<p>
+  <img src="https://img.shields.io/badge/VGG16-0F766E?style=for-the-badge" alt="VGG16 transfer learning" height="28">
+  <img src="https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&amp;logo=telegram&amp;logoColor=white" alt="Telegram Bot API" height="28">
+  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=for-the-badge" alt="Matplotlib" height="28">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-334155?style=for-the-badge" alt="MIT license" height="28"></a>
+</p>
 
----
-
-# 📌 Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Dataset](#dataset)
-- [Technologies](#technologies)
-- [Project Structure](#project-structure)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Training](#training)
-- [Model Evaluation](#model-evaluation)
-- [Example Predictions](#example-predictions)
-- [Future Improvements](#future-improvements)
-- [Disclaimer](#disclaimer)
-- [License](#license)
-- [Author](#author)
+<p><strong>English</strong> · <a href="README-ru.md">Русский</a> · <a href="README-ML.md"><strong>Deep learning study →</strong></a></p>
+<p><a href="#quick-start"><strong>Quick start</strong></a> · <a href="#deep-learning">Explore the model</a> · <a href="#results">Research results</a></p>
+</div>
 
 ---
 
-# 🧠 Overview
+| **224 × 224 × 3** | **VGG16 + softmax** | **2 image classes** | **Telegram interface** |
+|:---:|:---:|:---:|:---:|
+| RGB model input | Frozen backbone, trainable head | NORMAL · PNEUMONIA | Photo → model → reply |
 
-Pneumonia is one of the most common and dangerous lung infections worldwide.  
-Chest X-ray imaging is widely used for diagnosis, but analyzing these images requires time and expertise.
+**Pneumonia Finder** is an educational computer vision project that connects a pretrained convolutional neural network to a Telegram bot. It explores the complete path from labeled chest X-ray images and transfer learning to a saved model and an interactive inference workflow.
 
-This project demonstrates how **artificial intelligence can assist medical professionals** by automatically classifying chest X-ray images into:
+The repository includes training code, a serialized model, bot handlers and the original project report. It is a research prototype for image classification; its outputs are not a medical diagnosis.
 
-- **Normal**
-- **Pneumonia**
+[Overview](#overview) · [Capabilities](#capabilities) · [Deep learning](#deep-learning) · [Results](#results) · **[Quick start](#quick-start)** · [Training](#training) · [Structure](#structure) · [Next steps](#next-steps) · [Documentation](#documentation)
 
-The system uses **deep learning models for image classification** trained on labeled chest X-ray datasets.
+<a id="overview"></a>
+## The project at a glance
 
-The project is intended as a **machine learning / computer vision research project**.
+**The question:** how can features learned from a large image dataset be reused for a small, task-specific chest X-ray classifier, then exposed through a familiar chat interface?
 
----
+The implementation has two connected parts:
 
-# ✨ Features
+1. **Deep learning research.** Load ImageNet-pretrained VGG16, freeze its convolutional layers, train a two-class classification head and visualize learning curves.
+2. **Application integration.** Receive a Telegram photo, convert it into a model input, load the saved network and return a class-dependent response.
 
-- Chest X-ray image classification
-- Pneumonia detection using deep learning
-- Image preprocessing pipeline
-- Model training and evaluation
-- Prediction on new X-ray images
-- Visualization of training results
+The task is **image-level classification**. The code does not locate lesions, segment lungs, interpret CT volumes or distinguish bacterial from viral pneumonia.
 
----
+<a id="capabilities"></a>
+## What is implemented
 
-# 📂 Dataset
+| Component | Current implementation |
+|---|---|
+| Image loading | Directory-based training batches; Telegram photo download into an in-memory byte stream |
+| Transfer learning | ImageNet VGG16 without its original classifier; frozen feature extractor and a new softmax head |
+| Training | Five epochs, Adam, categorical cross-entropy, batch size four and image augmentation |
+| Visualization | Training/validation loss and accuracy plots generated by the training script |
+| Model artifact | `model_ASV.h5` is included in the repository and loaded by the bot |
+| Chat workflow | Russian greeting, photo handler, two response branches and inline resource links |
+| Bot commands | `/start`, `/hospitals`, `/symptoms`, `/help`, `/takephoto` |
 
-The model is trained on a **Chest X-ray dataset containing labeled images**.
+The bot returns a text response; it does not display a confidence percentage or a heatmap. A public running bot and a fresh end-to-end installation have not been verified.
 
-Typical dataset structure:
+<a id="deep-learning"></a>
+## How the deep learning works
 
-```
-dataset/
-│
-├── train/
-│   ├── NORMAL/
-│   └── PNEUMONIA/
-│
-├── val/
-│   ├── NORMAL/
-│   └── PNEUMONIA/
-│
-└── test/
-    ├── NORMAL/
-    └── PNEUMONIA/
+```mermaid
+flowchart LR
+    Image["Chest X-ray image<br/>224 × 224 × 3"] --> Backbone["VGG16 feature extractor<br/>ImageNet weights · frozen"]
+    Backbone --> Features["7 × 7 × 512<br/>feature maps"]
+    Features --> Flatten["Flatten<br/>25,088 features"]
+    Flatten --> Head["Dense 2 + softmax<br/>trainable classifier"]
+    Head --> Classes["NORMAL / PNEUMONIA<br/>image-level prediction"]
 ```
 
-Dataset preprocessing may include:
+**Transfer learning** reuses the backbone's learned visual filters. In this implementation, only the final dense layer is trained: **50,178 trainable parameters** out of **14,764,866 total parameters**, as derived from the architecture. This is feature extraction with a learned head; the backbone is not fine-tuned.
 
-- Image resizing
-- Normalization
-- Data augmentation
-- Train/validation/test split
+| Training setting | Value in [`qwerty.py`](qwerty.py) |
+|---|---|
+| Backbone | `VGG16(weights='imagenet', include_top=False)` |
+| Input / output | `224 × 224 × 3` → two softmax scores |
+| Classifier | `Flatten` → `Dense(2, activation='softmax')` |
+| Objective / optimizer | Categorical cross-entropy / Adam |
+| Batch size / epochs | 4 / 5 |
+| Training augmentation | Rescale by `1/255`, shear `0.2`, zoom `0.2`, horizontal flip |
+| Validation input | `chest_xray/test`, rescaled by `1/255` |
 
----
+**Two details matter when interpreting the experiment.** The bot uses VGG16 `preprocess_input`, whereas the published training script rescales pixels by `1/255`. These are different transformations. Also, the directory named `test` is used as validation during training, so its metrics are not a separate final holdout evaluation.
 
-# 🛠 Technologies
+**[Read the complete deep learning study →](README-ML.md)** for architecture, loss, preprocessing, artifact identity, evaluation design and reproduction limits. **[Разбор на русском →](README-ML-ru.md)**
 
-This project uses the following technologies:
+<a id="results"></a>
+## Research evidence and results
 
-- **Python**
-- **TensorFlow / PyTorch**
-- **NumPy**
-- **Pandas**
-- **Matplotlib**
-- **OpenCV**
-- **Jupyter Notebook**
+<p align="center">
+  <a href="docs/images/research/training-history-original.png"><img src="docs/images/research/training-history-original.png" alt="Original five-epoch research plot with training and validation loss and accuracy" width="640"></a>
+</p>
 
----
+*Original learning-curve image extracted unchanged from the project report in [`Документы.zip`](%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B.zip). This is an archival figure, not a newly reproduced run. Loss and accuracy share one axis in the original.*
 
-# 📁 Project Structure
+| Evidence | What it establishes |
+|---|---|
+| Original report | Reports **92.7% correct predictions**; the exact evaluation protocol and per-image predictions are not provided |
+| Original learning curves | Show a five-epoch experiment with fluctuating validation loss and a training/validation gap |
+| Published training script | Documents the architecture, augmentation, optimizer, epochs and output paths |
+| Included HDF5 model | Serialized architecture is consistent with the VGG16 + Flatten + two-class head; its full training provenance is not recorded |
+| Independent evaluation | No reproducible final test report, confusion matrix, precision/recall, ROC-AUC or calibration report is included |
 
-```
-Pneumonia-Finder/
-│
-├── dataset/            # Chest X-ray dataset
-├── notebooks/          # Jupyter notebooks for experiments
-├── models/             # Saved trained models
-├── src/                # Source code
-│
-├── train.py            # Model training script
-├── predict.py          # Image prediction script
-├── requirements.txt    # Dependencies
-└── README.md
-```
+The historical **92.7%** figure is preserved as an author-reported result. It is not a newly verified benchmark or evidence of clinical accuracy. The report's figure does not independently establish that percentage. [Evidence details and figure provenance](README-ML.md#results-and-evidence).
 
----
+<a id="quick-start"></a>
+## Quick start
 
-# ⚙️ Installation
-
-Clone the repository:
+This is a manual setup guide for the existing prototype. Use **64-bit CPython 3.11** and an isolated environment as a starting point for the project's TensorFlow/Keras 2.14 stack. A clean installation and live Telegram session have not been rerun for this documentation update. [TensorFlow 2.14 release files](https://pypi.org/project/tensorflow/2.14.0/).
 
 ```bash
 git clone https://github.com/GOGSIM/Pneumonia-Finder.git
 cd Pneumonia-Finder
+python -m venv .venv
 ```
 
-Create virtual environment:
+Activate the environment for your shell:
+
+| Shell | Command |
+|---|---|
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Windows cmd | `.venv\Scripts\activate.bat` |
+| Linux / macOS | `source .venv/bin/activate` |
+
+The original [`requirements.txt`](requirements.txt) is retained. It includes TensorRT and an `Image` package entry, while plotting/image-loading support needs additional dependencies. For a **CPU-oriented starting environment**, install the packages used by the scripts explicitly:
 
 ```bash
-python -m venv venv
+python -m pip install tensorflow==2.14.0 keras==2.14.0 numpy==1.26.4 requests==2.31.0
+python -m pip install pyTelegramBotAPI Pillow matplotlib scipy
 ```
 
-Activate the environment:
+This is not a fully locked or tested environment. TensorRT is not imported by the scripts and is not needed for this CPU path. The `telebot` module is provided by [pyTelegramBotAPI](https://pypi.org/project/pyTelegramBotAPI/).
 
-**Linux / macOS**
+### Run the Telegram prototype
+
+1. Obtain a bot token from [BotFather](https://core.telegram.org/bots/tutorial#obtain-your-bot-token).
+2. In a **private local copy** of `qwertyBot.py`, replace the `YOURBOTID` placeholder. The current script does not read an environment variable; keep the configured copy out of public commits.
+3. Keep the included `model_ASV.h5` in the repository root and start from that directory:
 
 ```bash
-source venv/bin/activate
+python qwertyBot.py
 ```
 
-**Windows**
+Send `/start`, then a permitted, non-identifying example image **as a photo**. The handler processes Telegram photos, not document attachments or DICOM files. Replies are currently in Russian. Stop polling with `Ctrl+C`.
+
+Before interpreting predictions, review the [preprocessing and class-mapping constraints](README-ML.md#preprocessing-and-inference). This setup does not resolve them.
+
+<a id="training"></a>
+## Train the model
+
+Training data are not included. The original report mentions Kaggle, but does not record an exact dataset URL, version, checksum or split manifest. Prepare a suitably licensed dataset separately; use these directory names because the code reads them directly:
+
+```text
+chest_xray/
+├── train/
+│   ├── NORMAL/
+│   └── PNEUMONIA/
+└── test/                 # Used as validation by the current script
+    ├── NORMAL/
+    └── PNEUMONIA/
+```
 
 ```bash
-venv\Scripts\activate
+python qwerty.py
 ```
 
-Install dependencies:
+The script may download ImageNet weights on the first run. It creates:
 
-```bash
-pip install -r requirements.txt
+```text
+models/model_AV.h5        Trained model from the current script
+plots/LossVal_loss.png    Training and validation loss
+plots/AccVal_acc.png      Training and validation accuracy
 ```
+
+**Artifact names differ:** training writes `models/model_AV.h5`; the bot loads the existing root-level `model_ASV.h5`. A new training run does not replace the bot's model automatically. Establish matching preprocessing, class order and validation before intentionally connecting a new artifact. [Reproduction guide](README-ML.md#reproducibility).
+
+[↑ Back to top](#pneumonia-finder)
+
+<a id="structure"></a>
+## Repository guide
+
+```text
+README.md                         English overview
+README-ru.md                      Russian overview
+README-ML.md                      English deep learning study
+README-ML-ru.md                   Russian deep learning study
+qwerty.py                         VGG16 training and learning curves
+qwertyBot.py                      Telegram handlers and model inference
+model_ASV.h5                      Included model loaded by the bot
+requirements.txt                  Original dependency list
+Procfile / Procfile.txt           Worker command: python qwertyBot.py
+Документы.zip                    Original report and supporting materials
+docs/images/brand/                Project mark
+docs/images/research/             Original report figure
+LICENSE                           MIT license
+```
+
+`chest_xray/`, `models/` and `plots/` are local data/training paths; their presence in the instructions does not mean they are bundled with the repository. There is no separate `predict.py`, web application or notebook pipeline in the current tree.
+
+<a id="next-steps"></a>
+## Next steps
+
+| Priority | Research or engineering improvement |
+|---|---|
+| Reproducible inference | Unify preprocessing; save class indices and artifact metadata alongside weights |
+| Evaluation | Separate patient-level train/validation/test data; report class counts, sensitivity, specificity, precision, F1 and confidence intervals |
+| Experiment tracking | Pin dataset identity, seeds, dependencies, training configuration and per-image predictions |
+| Model development | Compare the frozen backbone with controlled fine-tuning, global average pooling and smaller architectures |
+| Interpretability | Add Grad-CAM as a diagnostic visualization and evaluate it separately from predictive performance |
+| Application quality | Read secrets from configuration, handle invalid inputs, qualify response wording and test the bot workflow |
+
+These are proposed improvements, not features already implemented.
+
+<a id="documentation"></a>
+## Documentation and skills
+
+| Reader goal | Start here |
+|---|---|
+| Understand the model and experiment | **[Deep learning study](README-ML.md)** |
+| Read the overview in Russian | **[Русская версия](README-ru.md)** |
+| Read the technical study in Russian | **[Deep Learning на русском](README-ML-ru.md)** |
+| Inspect training / application code | [`qwerty.py`](qwerty.py) / [`qwertyBot.py`](qwertyBot.py) |
+| Review the original research | [`Документы.zip`](%D0%94%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B.zip) |
+
+**Skills demonstrated:** Python, computer vision, convolutional neural networks, transfer learning, Keras/TensorFlow, image augmentation, learning-curve analysis, model serialization and Telegram Bot API integration.
+
+**Educational use only.** This prototype has no established clinical validation. A class label or softmax score cannot confirm or exclude disease. Use only images you are permitted to process; Telegram-based inference involves sending the image through a third-party service.
+
+Developed by **[GOGSIM](https://github.com/GOGSIM)** · Source code: **[MIT License](LICENSE)**. External datasets and pretrained weights retain their own terms.
 
 ---
 
-# 🚀 Usage
-
-To run pneumonia detection on an X-ray image:
-
-```bash
-python predict.py path_to_image
-```
-
-Example:
-
-```bash
-python predict.py images/sample_xray.jpeg
-```
-
-Example output:
-
-```
-Prediction: Pneumonia
-Confidence: 0.92
-```
-
----
-
-# 🏋️ Training
-
-To train the model from scratch:
-
-```bash
-python train.py
-```
-
-Training includes:
-
-- dataset loading
-- preprocessing
-- neural network training
-- saving trained weights
-
-The trained model will be saved in:
-
-```
-models/
-```
-
----
-
-# 📊 Model Evaluation
-
-The model performance is evaluated using common classification metrics:
-
-- **Accuracy**
-- **Precision**
-- **Recall**
-- **F1 Score**
-- **Confusion Matrix**
-
-Example evaluation visualization may include:
-
-- training loss curves
-- accuracy curves
-- confusion matrix
-
----
-
-# 🔬 Example Predictions
-
-| X-ray Image | Prediction |
-|-------------|-----------|
-| Chest X-ray | Pneumonia |
-| Chest X-ray | Normal |
-
-*(Example images can be added here later.)*
-
----
-
-# 🚧 Future Improvements
-
-Possible improvements for the project:
-
-- Transfer learning (ResNet, EfficientNet, DenseNet)
-- Grad-CAM visualization for explainable AI
-- Hyperparameter tuning
-- Web interface using **Streamlit or Flask**
-- Docker containerization
-- Deployment as a medical AI service
-
----
-
-# ⚠️ Disclaimer
-
-This project is created **for educational and research purposes only**.
-
-It **must not be used for real medical diagnosis** without proper clinical validation and approval by healthcare professionals.
-
----
-
-# 📜 License
-
-This project is licensed under the **MIT License**.
-
----
-
-# 👨‍💻 Author
-
-Developed by **GOGSIM**
-
-GitHub:  
-https://github.com/GOGSIM
+[↑ Back to top](#pneumonia-finder) · [Русская версия](README-ru.md) · **[Deep learning study →](README-ML.md)**
